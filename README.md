@@ -36,7 +36,7 @@ Everything is public by URL. Documents persist live with no save button. Multipl
 ### Setup
 
 ```bash
-git clone https://github.com/genmon/mist.git
+git clone https://github.com/inanimate-tech/mist.git
 cd mist
 npm install
 ```

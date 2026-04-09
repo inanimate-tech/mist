@@ -165,7 +165,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <span className="whitespace-nowrap">Work in progress.</span> Bugs and
           feedback on{" "}
           <a
-            href="https://github.com/genmon/mist"
+            href="https://github.com/inanimate-tech/mist"
             target="_blank"
             rel="noopener noreferrer"
             className="text-ink transition-colors hover:text-coral"
