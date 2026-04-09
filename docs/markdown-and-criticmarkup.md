@@ -8,9 +8,11 @@ All content lives in a single Markdown file: the document text, formatting, sugg
 
 ## Markdown
 
-mist documents are plain Markdown. The underlying text retains the Markdown characters (`**bold**`, `# heading`, etc.) rather than converting to rich-text nodes. The Markdown you type is the Markdown you get back on download — no AST conversion or lossy formatting round-trip.
+mist documents are plain Markdown. The underlying text retains the Markdown characters (`**bold**`, `# heading`, etc.) rather than converting to rich-text nodes. The Markdown you type is the Markdown you get back on download.
 
 ### Limitations
+
+These are editor limitations that prevent perfect round-tripping in some cases:
 
 - The editor is paragraph-based. Each line is an independent paragraph. There is no concept of nested block structures (e.g. a list item containing a blockquote) — these render correctly in preview but are flat paragraphs in the editor.
 - No support for tables, footnotes, or extended Markdown syntax.
