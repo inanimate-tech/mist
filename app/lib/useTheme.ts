@@ -11,7 +11,7 @@ export function useTheme() {
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
     if (stored && stored !== theme) {
-      setThemeState(stored);
+      setThemeState(stored); // eslint-disable-line react-hooks/set-state-in-effect
       document.documentElement.setAttribute("data-theme", stored);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
