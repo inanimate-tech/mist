@@ -9,7 +9,7 @@ Read project documents to load context:
 - `docs/design-system.md` — visual design, typography, colours, layout
 - `docs/technical-architecture.md` — platform, framework stack, directory structure, critical rules
 
-Also check `plans/` for the current active plan.
+Also check `plans/` for any active plan.
 
 ## Project Overview
 
