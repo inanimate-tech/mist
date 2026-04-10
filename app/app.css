@@ -86,6 +86,22 @@ body {
   border-radius: 2px;
 }
 
+.tiptap p.md-code-block {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background-color: var(--color-border);
+  max-width: none;
+  padding: 0 1em;
+}
+
+.tiptap p.md-code-block-open {
+  padding-top: 0.5em;
+}
+
+.tiptap p.md-code-block-close {
+  padding-bottom: 0.5em;
+}
+
 .md-strikethrough {
   text-decoration: line-through;
 }

@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   MARKDOWN_PATTERNS,
   findDecorations,
+  findCodeBlockDecorations,
+  CODE_FENCE_REGEX,
   type MarkdownPattern,
 } from "~/lib/markdown-decorations";
 
@@ -267,5 +269,117 @@ describe("findDecorations", () => {
         { from: 14, to: 16 },
       ]);
     });
+  });
+});
+
+describe("CODE_FENCE_REGEX", () => {
+  it("matches triple backticks", () => {
+    expect(CODE_FENCE_REGEX.test("```")).toBe(true);
+  });
+
+  it("matches triple backticks with language", () => {
+    expect(CODE_FENCE_REGEX.test("```js")).toBe(true);
+  });
+
+  it("matches 4+ backticks", () => {
+    expect(CODE_FENCE_REGEX.test("````")).toBe(true);
+  });
+
+  it("does not match fewer than 3 backticks", () => {
+    expect(CODE_FENCE_REGEX.test("``")).toBe(false);
+  });
+
+  it("does not match backticks mid-line", () => {
+    expect(CODE_FENCE_REGEX.test("some ``` text")).toBe(false);
+  });
+});
+
+describe("findCodeBlockDecorations", () => {
+  // Helper to create mock paragraph nodes matching the shape
+  // findCodeBlockDecorations expects
+  function makeParagraphs(lines: string[]) {
+    let pos = 0;
+    return lines.map((text) => {
+      // nodeSize = 1 (open tag) + text length + 1 (close tag)
+      const nodeSize = text.length + 2;
+      const para = {
+        node: {
+          textContent: text,
+          nodeSize,
+          type: { name: "paragraph" },
+        },
+        pos,
+      };
+      pos += nodeSize;
+      return para;
+    });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function decoInfo(d: any) {
+    return {
+      from: d.from,
+      to: d.to,
+      class: d.type?.attrs?.class ?? d.type?.spec?.class,
+    };
+  }
+
+  it("detects a simple fenced code block", () => {
+    const paras = makeParagraphs(["```", "hello", "```"]);
+    const { decorations, codeBlockRanges } = findCodeBlockDecorations(paras);
+
+    expect(codeBlockRanges).toHaveLength(1);
+    // 3 paragraphs: "```" (nodeSize 5) + "hello" (7) + "```" (5) = 17
+    expect(codeBlockRanges[0]).toEqual({ from: 0, to: 17 });
+
+    const classes = decorations.map(decoInfo).map((d) => d.class);
+    expect(classes).toContain("md-code-block md-code-block-open");
+    expect(classes).toContain("md-code-block");
+    expect(classes).toContain("md-code-block md-code-block-close");
+  });
+
+  it("detects a code block with language specifier", () => {
+    const paras = makeParagraphs(["```typescript", "const x = 1;", "```"]);
+    const { codeBlockRanges } = findCodeBlockDecorations(paras);
+    expect(codeBlockRanges).toHaveLength(1);
+  });
+
+  it("dims fence delimiters", () => {
+    const paras = makeParagraphs(["```", "code", "```"]);
+    const { decorations } = findCodeBlockDecorations(paras);
+    const delimiterDecos = decorations.map(decoInfo).filter((d) => d.class === "md-delimiter");
+    // Both opening ``` and closing ``` get delimiter decorations
+    expect(delimiterDecos).toHaveLength(2);
+  });
+
+  it("does not match unclosed fences", () => {
+    const paras = makeParagraphs(["```", "code", "no closing"]);
+    const { codeBlockRanges } = findCodeBlockDecorations(paras);
+    expect(codeBlockRanges).toHaveLength(0);
+  });
+
+  it("handles multiple code blocks", () => {
+    const paras = makeParagraphs(["```", "a", "```", "text", "```", "b", "```"]);
+    const { codeBlockRanges } = findCodeBlockDecorations(paras);
+    expect(codeBlockRanges).toHaveLength(2);
+  });
+
+  it("requires closing fence to have at least as many backticks as opening", () => {
+    const paras = makeParagraphs(["````", "code", "```", "more", "````"]);
+    const { codeBlockRanges } = findCodeBlockDecorations(paras);
+    // The ``` line is not a valid close for ```` — only ```` closes it
+    expect(codeBlockRanges).toHaveLength(1);
+    // The block spans from the first ```` to the last ````
+    expect(codeBlockRanges[0]).toEqual({
+      from: paras[0].pos,
+      to: paras[4].pos + paras[4].node.nodeSize,
+    });
+  });
+
+  it("returns empty for no code blocks", () => {
+    const paras = makeParagraphs(["hello", "world"]);
+    const { decorations, codeBlockRanges } = findCodeBlockDecorations(paras);
+    expect(codeBlockRanges).toHaveLength(0);
+    expect(decorations).toHaveLength(0);
   });
 });
