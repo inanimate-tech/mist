@@ -1,5 +1,7 @@
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { tokenize, SugarHigh } from "sugar-high";
+import * as presets from "sugar-high/presets";
 
 export type PatternType = "inline" | "prefix" | "heading" | "link";
 
@@ -86,6 +88,59 @@ export const MARKDOWN_PATTERNS: MarkdownPattern[] = [
 
 export const CODE_FENCE_REGEX = /^(`{3,})(.*)?$/;
 
+const TOKEN_TYPE_NAMES = SugarHigh.TokenTypes as unknown as string[];
+
+// Token types that get no special colour — skip them to avoid unnecessary DOM nodes
+const SKIP_TOKEN_TYPES = new Set(["identifier", "break", "space"]);
+
+const LANGUAGE_PRESETS: Record<string, typeof presets.css | undefined> = {
+  css: presets.css,
+  rust: presets.rust,
+  rs: presets.rust,
+  python: presets.python,
+  py: presets.python,
+  c: presets.c,
+  cpp: presets.c,
+  "c++": presets.c,
+  h: presets.c,
+  go: presets.go,
+  golang: presets.go,
+  java: presets.java,
+};
+
+export function getLanguageOptions(lang: string | undefined) {
+  if (!lang) return undefined;
+  return LANGUAGE_PRESETS[lang.toLowerCase()];
+}
+
+export function highlightLine(
+  text: string,
+  basePos: number,
+  lang: string | undefined,
+): Decoration[] {
+  if (text.length === 0) return [];
+
+  const options = getLanguageOptions(lang);
+  const tokens = tokenize(text, options ?? undefined);
+  const decorations: Decoration[] = [];
+  let offset = 0;
+
+  for (const [typeIndex, tokenText] of tokens) {
+    const typeName = TOKEN_TYPE_NAMES[typeIndex];
+    const len = tokenText.length;
+    if (!SKIP_TOKEN_TYPES.has(typeName) && len > 0) {
+      decorations.push(
+        Decoration.inline(basePos + offset, basePos + offset + len, {
+          class: `sh-${typeName}`,
+        }),
+      );
+    }
+    offset += len;
+  }
+
+  return decorations;
+}
+
 interface ParagraphInfo {
   node: Parameters<Parameters<typeof import("@tiptap/pm/model").Node.prototype.descendants>[0]>[0];
   pos: number;
@@ -150,7 +205,10 @@ export function findCodeBlockDecorations(
       );
     }
 
-    // Inner lines: node decoration for background + monospace
+    // Extract language from fence info string (e.g. "```js" → "js")
+    const lang = openMatch[2]?.trim() || undefined;
+
+    // Inner lines: node decoration for background + monospace, plus syntax highlighting
     for (let k = i + 1; k < closedAt; k++) {
       const { node: innerNode, pos: innerPos } = paragraphs[k];
       decorations.push(
@@ -158,6 +216,11 @@ export function findCodeBlockDecorations(
           class: "md-code-block",
         }),
       );
+      // Syntax highlight the text content (pos + 1 to skip paragraph open token)
+      const innerText = innerNode.textContent;
+      if (innerText.length > 0) {
+        decorations.push(...highlightLine(innerText, innerPos + 1, lang));
+      }
     }
 
     // Closing fence: node decoration + inline delimiter

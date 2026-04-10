@@ -4,6 +4,8 @@ import {
   findDecorations,
   findCodeBlockDecorations,
   CODE_FENCE_REGEX,
+  highlightLine,
+  getLanguageOptions,
   type MarkdownPattern,
 } from "~/lib/markdown-decorations";
 
@@ -381,5 +383,81 @@ describe("findCodeBlockDecorations", () => {
     const { decorations, codeBlockRanges } = findCodeBlockDecorations(paras);
     expect(codeBlockRanges).toHaveLength(0);
     expect(decorations).toHaveLength(0);
+  });
+
+  it("produces syntax highlighting decorations for inner lines", () => {
+    const paras = makeParagraphs(["```js", "const x = 1;", "```"]);
+    const { decorations } = findCodeBlockDecorations(paras);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const classes = decorations.map((d: any) => d.type?.attrs?.class ?? d.type?.spec?.class).filter(Boolean);
+    // Should have sh- prefixed syntax highlight classes
+    expect(classes.some((c: string) => c.startsWith("sh-"))).toBe(true);
+    expect(classes).toContain("sh-keyword"); // "const" is a keyword
+  });
+});
+
+describe("highlightLine", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function decoInfo(d: any) {
+    return {
+      from: d.from,
+      to: d.to,
+      class: d.type?.attrs?.class,
+    };
+  }
+
+  it("highlights JavaScript keywords", () => {
+    const decos = highlightLine("const x = 1;", 0, "js").map(decoInfo);
+    expect(decos[0]).toEqual({ from: 0, to: 5, class: "sh-keyword" });
+  });
+
+  it("highlights strings", () => {
+    const decos = highlightLine('"hello"', 0, "js").map(decoInfo);
+    const stringDecos = decos.filter((d) => d.class === "sh-string");
+    expect(stringDecos.length).toBeGreaterThan(0);
+  });
+
+  it("highlights comments", () => {
+    const decos = highlightLine("// a comment", 0, "js").map(decoInfo);
+    expect(decos[0]?.class).toBe("sh-comment");
+  });
+
+  it("respects basePos offset", () => {
+    const decos = highlightLine("const x", 100, "js").map(decoInfo);
+    expect(decos[0]).toEqual({ from: 100, to: 105, class: "sh-keyword" });
+  });
+
+  it("returns empty for empty text", () => {
+    expect(highlightLine("", 0, "js")).toHaveLength(0);
+  });
+
+  it("works without a language specifier", () => {
+    const decos = highlightLine("const x = 1;", 0, undefined);
+    expect(decos.length).toBeGreaterThan(0);
+  });
+});
+
+describe("getLanguageOptions", () => {
+  it("returns a preset for known languages", () => {
+    expect(getLanguageOptions("python")).toBeDefined();
+    expect(getLanguageOptions("py")).toBeDefined();
+    expect(getLanguageOptions("rust")).toBeDefined();
+    expect(getLanguageOptions("go")).toBeDefined();
+    expect(getLanguageOptions("css")).toBeDefined();
+    expect(getLanguageOptions("java")).toBeDefined();
+    expect(getLanguageOptions("c")).toBeDefined();
+  });
+
+  it("is case-insensitive", () => {
+    expect(getLanguageOptions("Python")).toBeDefined();
+    expect(getLanguageOptions("RUST")).toBeDefined();
+  });
+
+  it("returns undefined for unknown languages", () => {
+    expect(getLanguageOptions("brainfuck")).toBeUndefined();
+  });
+
+  it("returns undefined for no language", () => {
+    expect(getLanguageOptions(undefined)).toBeUndefined();
   });
 });
