@@ -95,7 +95,7 @@ Track-changes functionality spans multiple files:
 ### Testing Constraints
 
 - The `agents` package uses `cloudflare:` imports — it **cannot** be imported in plain Vitest. Test agent logic through integration tests or mock the imports. Unit tests should focus on pure logic in `app/lib/` and `app/shared/`.
-- Coverage thresholds ramp linearly from 0% to 80% between Feb–Dec 2026 (see `vitest.config.ts`).
+- Coverage thresholds ramp linearly from 0% to 80% between Feb 2026 and Dec 2027 (see `vitest.config.ts`).
 - Tests live in `tests/unit/` and `tests/integration/`, mirroring the source structure.
 
 ### ESLint Conventions

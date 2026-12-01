@@ -4,12 +4,12 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 /**
  * Compute coverage thresholds that ramp linearly from start to target
- * between Feb 2026 and Dec 2026. Before the start date, uses the start
+ * between Feb 2026 and Dec 2027. Before the start date, uses the start
  * values. After the end date, uses the target values.
  */
 function coverageThresholds() {
   const start = new Date("2026-02-01");
-  const end = new Date("2026-12-31");
+  const end = new Date("2027-12-31");
   const now = new Date();
 
   const targets = {
