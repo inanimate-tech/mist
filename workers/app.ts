@@ -22,6 +22,19 @@ export default {
     const contextProvider = new RouterContextProvider();
     contextProvider.set(cloudflareContext, { env, ctx });
 
-    return requestHandler(request, contextProvider);
+    const response = await requestHandler(request, contextProvider);
+
+    // Only the home page should be indexed. Documents are ephemeral and
+    // public-by-URL, so keep them (and everything else) out of search engines.
+    if (new URL(request.url).pathname === "/") {
+      return response;
+    }
+    const headers = new Headers(response.headers);
+    headers.set("X-Robots-Tag", "noindex");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   },
 } satisfies ExportedHandler<Env>;
