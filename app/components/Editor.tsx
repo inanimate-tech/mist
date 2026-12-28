@@ -3,6 +3,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import { Extension, getMarkRange, type Editor as TiptapEditor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { parseClipboardText } from "~/lib/clipboard";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
@@ -239,6 +240,7 @@ export default function Editor({
         ActiveCommentHighlight,
       ],
       editorProps: {
+        clipboardTextParser: parseClipboardText,
         attributes: {
           class: "tiptap",
         },
